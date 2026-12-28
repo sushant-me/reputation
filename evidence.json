@@ -613,6 +613,44 @@
         "method": "github_prs_open_or_merged",
         "expect": "all three PRs readable and open or merged"
       }
+    },
+    {
+      "id": "oras-merged-prs",
+      "category": "open-source",
+      "claim": "Fourteen ORAS pull requests merged upstream across the CLI and oras-go, including five v2 backports",
+      "detail": "Two in oras-project/oras: #2796 restores the terminal cursor when the progress manager closes, and #2807 unexports pullOptions fields. Twelve in oras-project/oras-go: #2001–#2007 fix case-insensitive registries.conf drop-in prefixes, config tier order, Docker Hub Login host normalization, a Tags callback deadlock, FetchAt on zero-length blobs, Delete past a missing dangling blob, and mount-fallback error origins; five v2 backports also merged — #2010 (mount fallback), #2017 (Tags callback deadlock), #2018 (root tagging when PreCopy skips it), #2019 (Delete/AutoGC), and #2020 (GC referrer reachability). Each library fix and backport carries a regression test that fails on unpatched code.",
+      "source": {
+        "kind": "github_prs",
+        "repo": "oras-project/oras",
+        "numbers": [
+          2796,
+          2807
+        ]
+      },
+      "extra_sources": [
+        {
+          "kind": "github_prs",
+          "repo": "oras-project/oras-go",
+          "numbers": [
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2010,
+            2017,
+            2018,
+            2019,
+            2020
+          ]
+        }
+      ],
+      "verification": {
+        "method": "github_prs_open_or_merged",
+        "expect": "all fourteen PRs readable and merged"
+      }
     }
   ]
 }
