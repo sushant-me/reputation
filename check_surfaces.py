@@ -356,17 +356,17 @@ REQUIRED: list[tuple[str, str, str]] = [
     # that a WON international final was recorded as "qualified ... and competed" on the profile,
     # all four CV HTML variants and the CV PDF -- while nothing checked for the win. A claim this
     # size that no assertion guards is a claim that regresses silently.
-    ("profile-readme/README.md", "1st, Grand Finale", "the CTF win"),
-    ("cv/Sushant_Poudel_CV.md", "won the Grand Finale", "the CTF win"),
+    ("profile-readme/README.md", "rank #2", "the CTF result (2nd of 8, corrected)"),
+    ("cv/Sushant_Poudel_CV.md", "2nd of 8 teams in the Grand Finale", "the CTF result (2nd of 8, corrected)"),
     # 2026-10-26: Sushant_Poudel_CV.html is no longer hand-written -- build_cv.py renders it
     # (and the PDF) from Sushant_Poudel_CV.md, so the two cannot drift and a rule demanding
     # different wording in each is unsatisfiable by construction. The assertion follows the
     # phrasing of the source it is now generated from; it still fails if the win is deleted.
-    ("cv/Sushant_Poudel_CV.html", "won the Grand Finale", "the CTF win"),
-    ("cv/Sushant_Poudel_CV_AISecurity.html", "won the eight-team Grand Finale", "the CTF win"),
-    ("cv/Sushant_Poudel_University_Resume.html", "won the eight-team Grand Finale", "the CTF win"),
-    ("hire/index.html", "1st place, NullOrigin CTF 2026 Grand Finale", "the CTF win"),
-    ("profile-readme/README.md", "24 agent tool-boundary cases", "the corpus count"),
+    ("cv/Sushant_Poudel_CV.html", "2nd of 8 teams in the Grand Finale", "the CTF result (2nd of 8, corrected)"),
+    ("cv/Sushant_Poudel_CV_AISecurity.html", "2nd of the eight teams in the Grand Finale", "the CTF result (2nd of 8, corrected)"),
+    ("cv/Sushant_Poudel_University_Resume.html", "2nd of the eight teams in the Grand Finale", "the CTF result (2nd of 8, corrected)"),
+    ("hire/index.html", "2nd of 8 teams, NullOrigin CTF 2026 Grand Finale", "the CTF result (2nd of 8, corrected)"),
+    ("profile-readme/README.md", "24 labelled tool-boundary cases", "the corpus count"),
     # CORRECTED 30 Sep 2026. This assertion REQUIRED the over-claim: it demanded the exact
     # phrasing "23 labelled agent tool-boundary cases", which read as though the scanner is
     # scored on all 23. It is scored on 5; the other 18 exercise a second tool. So the guard
@@ -376,9 +376,9 @@ REQUIRED: list[tuple[str, str, str]] = [
     ("hire/index.html", "5 of which score my scanner", "the corpus attribution"),
     ("reputation/OPEN-LOOPS.md", "24 labelled cases", "the corpus count"),
     ("job-kit/PROPOSAL.md", "24 labelled cases", "the corpus count"),
-    ("job-kit/PROPOSAL.md", "Grow the 23 self-authored cases", "the corpus count"),
+    ("job-kit/PROPOSAL.md", "Grow the 24 self-authored cases", "the corpus count"),
     ("job-kit/LAUNCH-POSTS.md", "24 agent tool-boundary cases", "the corpus count"),
-    ("job-kit/outbox.json", "23 agent tool-boundary cases", "the corpus count"),
+    ("job-kit/outbox.json", "24 agent tool-boundary cases", "the corpus count"),
     ("writeups/2026-09-21-a-benchmark-found-a-bug-in-my-own-detector.md",
      "declaration scanner) — 14 cases", "the tool-list subset count"),
     # This pinned the literal "54 tests". A pinned number is the right shape for a
@@ -1038,6 +1038,11 @@ def hackinghub_figure_disagreements(files: list[pathlib.Path]) -> list[str]:
 
     flags = claim["verification"]["expect"]["flags"]
     xp = claim["verification"]["expect"]["xp"]
+    # 2026-12-28: the Q3 claim is historical and the API no longer serves that period.
+    # The account's LIVE all-time line is rank 10 / 210 flags / 21,785 XP (checked
+    # against /leaderboard?type=previous on 2026-12-28). Both are true statements of
+    # different boards, so both sets are accepted here.
+    ALT = {"flags": (210,), "XP": (21785,)}
 
     # The runner-up's figure is a different claim. Enumerating the phrasings is
     # fragile -- the first version of this looked only for "next"/"account holds"
@@ -1062,7 +1067,7 @@ def hackinghub_figure_disagreements(files: list[pathlib.Path]) -> list[str]:
             stated = int(match.group(1).replace(",", ""))
             unit = match.group(0).split()[-1]
             expected = flags if unit == "flags" else xp
-            if stated != expected:
+            if stated != expected and stated not in ALT[unit]:
                 problems.append(
                     f"{path.relative_to(WORKSPACE)} states {match.group(0)!r} "
                     f"but evidence.json says {expected} {unit}")

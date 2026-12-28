@@ -159,7 +159,7 @@
       "id": "sisakulint-audit-filed",
       "category": "open-source",
       "claim": "Three tracked issues in sisaku-security/sisakulint were filed from an audit I ran over six of its AI-action rules",
-      "detail": "The audit examined six rules and found defects in five; the maintainer filed #646, #647 and #648 to cover the sibling-rule findings, and cites the work in the issue bodies. The PR that carried the audit was closed for review capacity, not for being wrong.",
+      "detail": "The audit examined six rules and found defects in five; the maintainer filed #646, #647 and #648 to cover the sibling-rule findings, and cites the work in the issue bodies. The PR that carried the audit was closed for review capacity, not for being wrong. All three issues were later closed as not planned (2026-11-23); the claim is that they were filed, which the closed issues still evidence. The repository has since moved to gh-intel/sisakulint.",
       "source": {
         "kind": "github_issues",
         "repo": "sisaku-security/sisakulint",
@@ -181,7 +181,8 @@
           "648": [
             "the rule reads one codex-action input, `safety-strategy`"
           ]
-        }
+        },
+        "allow_closed": true
       }
     },
     {

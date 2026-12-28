@@ -371,31 +371,40 @@ def check_github_issues_open(claim: dict) -> tuple[str, str]:
     quotation of its source, so it gets checked like one.
     """
     source = claim["source"]
-    open_numbers, closed, wrong = [], [], []
+    present, closed, unreadable, wrong = [], [], [], []
+    # A claim that the issues were FILED is not falsified by a later closure. Opt in
+    # with verification.allow_closed for such claims; the default still requires open
+    # issues, because for the s2geometry findings "still open" is the claim.
+    allow_closed = bool(claim["verification"].get("allow_closed"))
     expected = claim["verification"].get("bodies_must_contain", {})
     for number in source["numbers"]:
         issue = gh_api(f"repos/{source['repo']}/issues/{number}")
         if issue is None:
-            closed.append(f"#{number} unreadable")
+            unreadable.append(f"#{number} unreadable")
             continue
         if issue.get("state") != "open":
             closed.append(f"#{number} {issue.get('state')}")
-            continue
-        open_numbers.append(number)
+            if not allow_closed:
+                continue
+        present.append(number)
 
         for phrase in expected.get(str(number), []):
             # The title counts as the source too: several of these numbers appear there.
             haystack = f"{issue.get('title') or ''}\n{issue.get('body') or ''}"
             if phrase not in haystack:
                 wrong.append(f"#{number} does not say {phrase!r}")
-    if closed:
+    if unreadable:
+        return FAIL, "; ".join(unreadable)
+    if closed and not allow_closed:
         return FAIL, "; ".join(closed)
     if wrong:
         return FAIL, (
             "; ".join(wrong) + " - the claim publishes a number its source does not state"
         )
     checked = sum(len(v) for v in expected.values())
-    note = f"{len(open_numbers)} issues open: " + ", ".join(f"#{n}" for n in open_numbers)
+    note = f"{len(present)} issues present: " + ", ".join(f"#{n}" for n in present)
+    if closed:
+        note += " (since closed: " + ", ".join(closed) + ")"
     if checked:
         note += f"; {checked} published figure(s) found in the source"
     return PASS, note
