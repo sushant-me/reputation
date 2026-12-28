@@ -189,7 +189,7 @@
       "id": "adk-tool-shadowing",
       "category": "security-research",
       "claim": "Fixes and reports for MCP tool shadowing across Google's agent frameworks",
-      "detail": "Framework-reserved tool names (google_search, set_model_response, skill and loop tools) that a server-supplied MCP tool can occupy, bypassing the duplicate-name guard. Open pull request: adk-go #1606, which narrows the withheld set to the three adk_request_* names the framework never registers and lets a framework dispatch name beat a colliding tool instead of failing the run. The adk-python half (#7145) is merged: the bot closed the pull request with “Your changes have been successfully imported and merged via Copybara in commit cc5d516”, which is why the API shows it as closed-unmerged, and `github_prs_open_or_merged` recognises that shape by checking the named commit is actually on the default branch. The adk-java half was closed unmerged by the maintainer — kvmilos closed #1515 so the in-model built-in collision behaviour stays as-is, for consistency with the other ADKs and backward compatibility — so it is deliberately not asserted here. What remains live on the Java side is the still-open issue adk-java #1513, which reports that a server-supplied tool named like one of ADK's framework tools (set_model_response, transfer_to_agent, adk_request_confirmation, adk_request_credential, adk_request_input) makes the run fail with “Duplicate tool name”. It is named here rather than raised to its own machine-checked claim because every claim added to `evidence.json` moves the live and total counts that seven published surfaces quote, one of which is the deployed site; the issue is tracked in OPEN-LOOPS.md instead.",
+      "detail": "Framework-reserved tool names (google_search, set_model_response, skill and loop tools) that a server-supplied MCP tool can occupy, bypassing the duplicate-name guard. Open pull request: adk-go #1606, which withholds all five framework dispatch names at the MCP toolset (adk_request_confirmation, adk_request_credential, adk_request_input, transfer_to_agent, set_model_response), checked against the name the model sees after ToolNamePrefix, matching adk-python; it was approved by kdroste-google on 2026-12-28 and waits on merge. The adk-python half (#7145) is merged: the bot closed the pull request with “Your changes have been successfully imported and merged via Copybara in commit cc5d516”, which is why the API shows it as closed-unmerged, and `github_prs_open_or_merged` recognises that shape by checking the named commit is actually on the default branch. The adk-java half was closed unmerged by the maintainer — kvmilos closed #1515 so the in-model built-in collision behaviour stays as-is, for consistency with the other ADKs and backward compatibility — so it is deliberately not asserted here. What remains live on the Java side is the still-open issue adk-java #1513, which reports that a server-supplied tool named like one of ADK's framework tools (set_model_response, transfer_to_agent, adk_request_confirmation, adk_request_credential, adk_request_input) makes the run fail with “Duplicate tool name”. It is named here rather than raised to its own machine-checked claim because every claim added to `evidence.json` moves the live and total counts that seven published surfaces quote, one of which is the deployed site; the issue is tracked in OPEN-LOOPS.md instead.",
       "source": {
         "kind": "github_prs",
         "repo": "google/adk-go",
@@ -573,8 +573,8 @@
         "method": "github_pr_open_or_merged",
         "url": "https://github.com/google/adk-go/pull/1679",
         "checked": "2026-10-01",
-        "expect": "state == open",
-        "note": "live check: the API reports state=open, mergeable=True, commits=1, +0/-1, author=sushant-me. **The claim is that a PR is OPEN, not merged; if it is closed unmerged the claim becomes false and must be corrected.**"
+        "expect": "open or merged",
+        "note": "Merged 2026-10-01. The claim is that a pull request was opened upstream; `github_pr_open_or_merged` passes on a merged PR as well as an open one."
       },
       "id": "adk_go_pr_1679_re_enabled_test",
       "category": "upstream_contribution"
@@ -598,8 +598,8 @@
     {
       "id": "opentelemetry-go-prs",
       "category": "open-source",
-      "claim": "Three OpenTelemetry Go pull requests are open and mergeable, with the EasyCLA check passing after the CLA was signed",
-      "detail": "#9230 makes OTLP log exporter compression env values case-insensitive; #9231 treats invalid Logs-specific INSECURE values as false; #9232 reports the registered module version from Version(). All three were rebased onto main@e423753 with CHANGELOG conflicts resolved keeping both sides, and each reports EasyCLA success ('You are authorized to contribute'); the only remaining gate is REVIEW_REQUIRED.",
+      "claim": "Three OpenTelemetry Go pull requests opened upstream with the EasyCLA check passing after the CLA was signed",
+      "detail": "#9230 makes OTLP log exporter compression env values case-insensitive and merged 2026-10-27; #9232 reports the registered module version from Version() and merged 2026-10-30. #9231 treats invalid Logs-specific INSECURE values as false; it is open with two approvals (dmathieu 2026-10-22, MrAlias 2026-11-30), and was rebased onto main on 2026-12-28 — conflicts in CHANGELOG, config.go and config_test.go resolved keeping both sides, and the newer config_redaction_test.go satisfied by reporting 'invalid value for <key>: invalid boolean, using false' without quoting the value. All three report EasyCLA success ('You are authorized to contribute'); #9231 is mergeable and waits on the macOS compatibility jobs.",
       "source": {
         "kind": "github_prs",
         "repo": "open-telemetry/opentelemetry-go",
