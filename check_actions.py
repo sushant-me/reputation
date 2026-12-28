@@ -34,6 +34,7 @@ import argparse
 import pathlib
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -56,19 +57,38 @@ NAME_RE = re.compile(r"`([a-z0-9][a-z0-9._-]*)`")
 RAW = "https://raw.githubusercontent.com/sushant-me/{repo}/v1/action.yml"
 
 
+# A 5xx is GitHub's edge answering, not the file's absence. On 2026-12-28 the weekly
+# run failed on `HTTP Error 503: Backend.max_conn reached` at this exact call: an edge
+# connection-pool limit turned the badge red over a file that was there all along.
+# Retry those with backoff; a persistent 5xx still raises, because a network failure is
+# not evidence of absence.
+RETRY_STATUS = {500, 502, 503, 504}
+ATTEMPTS = 4
+
+
 def fetch(repo: str) -> str | None:
     """The action.yml a reader would get at `@v1`, or None when there is not one."""
-    try:
-        with urllib.request.urlopen(RAW.format(repo=repo), timeout=30) as response:
-            return response.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as exc:
-        if exc.code in (404, 400):
-            return None
-        raise
-    except urllib.error.URLError:
-        # A network failure is not evidence that the file is absent, and reporting it as
-        # absent would be this repository's favourite defect. Fail loudly instead.
-        raise
+    url = RAW.format(repo=repo)
+    for attempt in range(ATTEMPTS):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as response:
+                return response.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as exc:
+            if exc.code in (404, 400):
+                return None
+            if exc.code in RETRY_STATUS and attempt + 1 < ATTEMPTS:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            raise
+        except urllib.error.URLError:
+            # A network failure is not evidence that the file is absent, and reporting it
+            # as absent would be this repository's favourite defect. Retry, then fail
+            # loudly instead.
+            if attempt + 1 < ATTEMPTS:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            raise
+    raise AssertionError("unreachable")
 
 
 def claimed(readme: str) -> set[str] | None:

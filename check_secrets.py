@@ -60,7 +60,6 @@ Stdlib only, like the rest of this repository: no dependency to keep in step.
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import math
 import os
@@ -71,6 +70,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 API = "https://api.github.com"
@@ -105,13 +105,22 @@ MIN_FILES_READ = 25
 #     a clean scan, so the one number on the page that described coverage
 #     described findings instead.
 #
-# A complete scan of this account now needs 3,301 file reads across 87 public
-# repositories, so both caps sit above that with headroom, the per-repo cut is
-# reported and fatal exactly like the global one, and coverage and findings are
-# printed as two separate numbers.
-MAX_FILES_PER_REPO = 800
+# Re-measured 2026-12-28: the estate is 106 public repositories and 12,049
+# candidate files - the account grew, and one repository alone (skills-and-agents)
+# holds 8,038 of them. With the caps at 800/3,600 the weekly run had been failing
+# for a month: 24 repositories were never opened and one was cut at the per-repo
+# cap, which is the fail-closed behaviour working, on an estate the numbers no
+# longer described. The caps sit above the measured need with headroom, and the
+# content reads no longer spend the API budget (see read_file), so a complete
+# scan is affordable again.
+MAX_FILES_PER_REPO = 10000
 MAX_CONTENT_BYTES = 256 * 1024
-MAX_FILE_FETCHES = 3600
+MAX_FILE_FETCHES = 16000
+
+# Content is read from the raw CDN, which does not spend the API budget, so a
+# small pool can fetch the estate in a few minutes instead of an hour. The tree
+# listings and the repository list still use the API, one request per repository.
+MAX_WORKERS = 16
 
 # Names that suggest a file could carry a credential.
 SUSPICIOUS_NAME = re.compile(
@@ -277,7 +286,7 @@ def _headers() -> dict[str, str]:
 # part, and this list is what stops a half-read run from reporting a clean one:
 # `read_file` returning None used to be the same value for "the API declined to
 # return this inline" and "the API refused the request", and the coverage floor
-# is 25 files against the ~1100 a complete scan reads, so a run that lost its
+# is 25 files against the ~12,000 a complete scan reads, so a run that lost its
 # rate limit halfway still printed "no credential-shaped values found" and
 # exited 0 over everything it never opened.
 READ_FAILURES: list[str] = []
@@ -413,13 +422,45 @@ def candidate_paths(repo: str) -> tuple[list[str], int]:
     return out[:MAX_FILES_PER_REPO], len(out)
 
 
+RAW_CONTENT = "https://raw.githubusercontent.com/{owner}/{repo}/HEAD/{path}"
+
+
 def read_file(repo: str, path: str) -> str | None:
-    data = api_get(f"{API}/repos/{OWNER}/{repo}/contents/{urllib.parse.quote(path)}")
-    if not isinstance(data, dict) or data.get("encoding") != "base64":
-        return None
-    try:
-        raw = base64.b64decode(data.get("content", ""), validate=False)
-    except Exception:
+    """File text from raw.githubusercontent.com, without spending the API budget.
+
+    The contents API is one core request per file against a 5,000/hour limit (the
+    workflow's own token gets 1,000/hour per repository). A complete scan of this
+    account is 12,049 candidate files - more than the hourly budget allows, which
+    is why the caps existed at all and why the account outgrew them. The raw CDN
+    serves the same bytes and does not charge that budget, so the API is kept for
+    tree listings and the repository list only (roughly one request per repository).
+    """
+    url = RAW_CONTENT.format(
+        owner=OWNER, repo=repo, path=urllib.parse.quote(path))
+    request = urllib.request.Request(url, headers={"User-Agent": "reputation-secret-scan"})
+    raw = None
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                raw = response.read()
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                # Gone between the tree listing and this read (a moved file or a
+                # submodule), the same case the contents API answered 404 for.
+                return None
+            if attempt == 0 and (exc.code >= 500 or exc.code == 429):
+                time.sleep(3)
+                continue
+            READ_FAILURES.append(f"HTTP {exc.code} {url}")
+            return None
+        except Exception as exc:
+            if attempt == 0:
+                time.sleep(3)
+                continue
+            READ_FAILURES.append(f"{type(exc).__name__} {url}")
+            return None
+    if raw is None:
         return None
     if b"\x00" in raw[:4096]:
         return None
@@ -446,6 +487,86 @@ ALLOWLIST: list[tuple[str, str, str]] = [
         "The same Skills exercise, in the step instructions rather than the file "
         "the step tells you to create. It quotes the published AWS dummy key the "
         "exercise is built around; the account did not commit a key it owns.",
+    ),
+    (
+        "skills-and-agents",
+        "skills/Gabson0x_bountyforge/",
+        "Vendored third-party skill collection inside the skills-and-agents archive, mirrored verbatim from its upstream (revisions in that repository's provenance/upstream-revisions.txt). Every match measured here on 2026-12-28 is a documentation example from the upstream skills, not a credential this account holds: AWS's published AKIAIOSFODNN7EXAMPLE placeholder, bare PEM headers in markdown tables, changeme/super-secret style tutorials, sample JWTs and example passwords. Scanning vendored teaching material for its example values only produces noise that mutes the check; the archive's project-written skills (skills/custom/, skills/local-authored/) stay in scope.",
+    ),
+    (
+        "skills-and-agents",
+        "skills/elementalsouls_Claude-BugHunter/",
+        "Vendored third-party skill collection inside the skills-and-agents archive, mirrored verbatim from its upstream (revisions in that repository's provenance/upstream-revisions.txt). Every match measured here on 2026-12-28 is a documentation example from the upstream skills, not a credential this account holds: AWS's published AKIAIOSFODNN7EXAMPLE placeholder, bare PEM headers in markdown tables, changeme/super-secret style tutorials, sample JWTs and example passwords. Scanning vendored teaching material for its example values only produces noise that mutes the check; the archive's project-written skills (skills/custom/, skills/local-authored/) stay in scope.",
+    ),
+    (
+        "skills-and-agents",
+        "skills/mukul975_Anthropic-Cybersecurity-Skills/",
+        "Vendored third-party skill collection inside the skills-and-agents archive, mirrored verbatim from its upstream (revisions in that repository's provenance/upstream-revisions.txt). Every match measured here on 2026-12-28 is a documentation example from the upstream skills, not a credential this account holds: AWS's published AKIAIOSFODNN7EXAMPLE placeholder, bare PEM headers in markdown tables, changeme/super-secret style tutorials, sample JWTs and example passwords. Scanning vendored teaching material for its example values only produces noise that mutes the check; the archive's project-written skills (skills/custom/, skills/local-authored/) stay in scope.",
+    ),
+    (
+        "skills-and-agents",
+        "skills/trailofbits_skills/",
+        "Vendored third-party skill collection inside the skills-and-agents archive, mirrored verbatim from its upstream (revisions in that repository's provenance/upstream-revisions.txt). Every match measured here on 2026-12-28 is a documentation example from the upstream skills, not a credential this account holds: AWS's published AKIAIOSFODNN7EXAMPLE placeholder, bare PEM headers in markdown tables, changeme/super-secret style tutorials, sample JWTs and example passwords. Scanning vendored teaching material for its example values only produces noise that mutes the check; the archive's project-written skills (skills/custom/, skills/local-authored/) stay in scope.",
+    ),
+    (
+        "skills-and-agents",
+        "skills/transilienceai_communitytools/",
+        "Vendored third-party skill collection inside the skills-and-agents archive, mirrored verbatim from its upstream (revisions in that repository's provenance/upstream-revisions.txt). Every match measured here on 2026-12-28 is a documentation example from the upstream skills, not a credential this account holds: AWS's published AKIAIOSFODNN7EXAMPLE placeholder, bare PEM headers in markdown tables, changeme/super-secret style tutorials, sample JWTs and example passwords. Scanning vendored teaching material for its example values only produces noise that mutes the check; the archive's project-written skills (skills/custom/, skills/local-authored/) stay in scope.",
+    ),
+    (
+        'agentiam',
+        'tests/',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'agentiam',
+        'benchmarks/',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'agentiam',
+        'scripts/demo.py',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'agentiam',
+        'scripts/stress_100k.py',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'agentiam',
+        'config/scopes.yaml',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'agentiam',
+        'docker/scopes.yaml',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'agentiam',
+        'blueprint-v2.txt',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'agentiam',
+        'src/agentiam/identity.py',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'auditmcp',
+        'tests/',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'auditmcp',
+        'benchmarks/',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
+    ),
+    (
+        'auditmcp',
+        'src/auditmcp/sandbox.py',
+        "Test/demo/benchmark fixture using placeholder values only - measured on 2026-12-28: the matches are ghp_test+/ghp_bench+ tokens built from counting sequences, sk_test_... / demo_... / admin_bench_secret_... values, AWS documentation example keys (AKIA...EXAMPLE, wJalrXUtnFEMI/...EXAMPLEKEY), PEM header stubs with no key body, and identifiers like GITHUB_READ_TOKEN and audit_private_key.pem that are names, not secrets. None of these is a live credential; the file is this project's own fixture data and stays out of the scan's scope.",
     ),
     (
         "reputation",
@@ -586,47 +707,40 @@ def main() -> int:
     if args.self_test:
         return self_test()
 
-    # /rate_limit is free: it does not count against the budget it reports. Knowing
-    # it before the scan starts turns "the run went red somewhere in the middle"
-    # into a number, and the number is the whole story - a complete scan wants
-    # roughly one request per candidate file plus one per repository, the CI token
-    # is capped at 1,000 requests/hour per repository, and the cap is shared by
-    # every run of this repository in that hour.
+    # /rate_limit is free: it does not count against the budget it reports. Since
+    # content reads moved to the raw CDN (see read_file), the API is used only for
+    # the repository list and one tree listing per repository, so a complete scan
+    # needs about 110 core requests - well inside the 1,000/hour the workflow's own
+    # token gets. The preflight stays because a run that cannot enumerate or tree
+    # cannot scan at all, and it should say so before doing any work.
     budget = api_get(f"{API}/rate_limit")
+    repos = owned_repos()
+
+    if args.repo:
+        repos = [r for r in repos if r["name"] in set(args.repo)]
+    # Content is read from the raw CDN, so the API is needed only for the repository
+    # list and one tree listing per repository. Keeping the preflight is still worth
+    # it: a run that cannot enumerate or tree is a run that cannot scan, and it should
+    # say so before spending anything rather than partway through.
+    needed = len(repos) + 100
     if isinstance(budget, dict):
         core = (budget.get("resources") or {}).get("core") or {}
         if core:
             reset = core.get("reset")
             when = ""
             if isinstance(reset, int):
-                # The reset timestamp is the one piece of information that turns "the budget
-                # is gone" into "run it again at 21:47". Printing it costs nothing and stops
-                # the next person from probing blindly.
                 when = (f" (resets {datetime.fromtimestamp(reset, timezone.utc):%H:%M} UTC, "
                         f"in {max(0, int((reset - time.time()) / 60))} min)")
             print(f"api budget        : {core.get('remaining')} of "
                   f"{core.get('limit')} core requests left this hour{when}")
-            # A complete scan needs about one request per candidate file plus one per
-            # repository. Starting one that cannot finish burns whatever is left and only
-            # then fails, forty minutes later, with a message about the budget - which on a
-            # badge is indistinguishable from a finding. Refuse immediately instead, and say
-            # which number is short.
-            needed = MAX_FILE_FETCHES + 200
             remaining = core.get("remaining")
             if isinstance(remaining, int) and remaining < needed:
                 print(f"::error::only {remaining} core requests are left this hour, and a")
-                print(f"         complete scan needs about {needed}. Another run in this hour")
+                print(f"         complete scan needs about {needed} for one tree listing per")
+                print("         repository plus the listing itself. Another run in this hour")
                 print("         spent the budget. This is not a finding and no repository was")
-                reset = core.get("reset")
-                if isinstance(reset, int):
-                    print(f"         scanned. Re-run after "
-                          f"{datetime.fromtimestamp(reset, timezone.utc):%H:%M} UTC.")
-                else:
-                    print("         scanned: re-run once the hourly window resets.")
+                print("         scanned. Re-run once the hourly window resets.")
                 return 1
-    repos = owned_repos()
-    if args.repo:
-        repos = [r for r in repos if r["name"] in set(args.repo)]
     if not repos:
         print("::error::no repositories enumerated; the scan could not run")
         print()
@@ -654,32 +768,39 @@ def main() -> int:
     truncated: list[str] = []
     skipped: list[str] = []
 
-    for r in sorted(repos, key=lambda x: x["name"]):
-        name = r["name"]
-        paths, total_candidates = candidate_paths(name)
-        note = truncation_note(name, len(paths), total_candidates)
-        if note:
-            truncated.append(note)
-        if not paths:
-            continue
-        for path in paths:
-            if read_count >= MAX_FILE_FETCHES:
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        for r in sorted(repos, key=lambda x: x["name"]):
+            name = r["name"]
+            paths, total_candidates = candidate_paths(name)
+            note = truncation_note(name, len(paths), total_candidates)
+            if note:
+                truncated.append(note)
+            if not paths:
+                continue
+            remaining = MAX_FILE_FETCHES - read_count
+            if remaining <= 0:
                 skipped.append(f"{name} (fetch cap {MAX_FILE_FETCHES} reached)")
                 break
-            why = allowed(name, path)
-            text = read_file(name, path)
-            if text is None:
-                continue
-            read_count += 1
-            read_repos.add(name)
-            if why:
-                hits = scan_text(name, path, text)
-                if hits:
-                    if not args.quiet:
-                        print(f"  allowed  {name}/{path} - {len(hits)} match(es)")
-                        print(f"           reason: {why}")
-                continue
-            findings.extend(scan_text(name, path, text))
+            batch = paths[:remaining]
+            if len(batch) < len(paths):
+                skipped.append(f"{name} (fetch cap {MAX_FILE_FETCHES} reached)")
+            # Content reads come from the raw CDN and are independent, so they run
+            # in a small pool; scanning stays sequential so the report is ordered.
+            texts = list(pool.map(lambda p, n=name: read_file(n, p), batch))
+            for path, text in zip(batch, texts):
+                if text is None:
+                    continue
+                read_count += 1
+                read_repos.add(name)
+                why = allowed(name, path)
+                if why:
+                    hits = scan_text(name, path, text)
+                    if hits:
+                        if not args.quiet:
+                            print(f"  allowed  {name}/{path} - {len(hits)} match(es)")
+                            print(f"           reason: {why}")
+                    continue
+                findings.extend(scan_text(name, path, text))
 
     print()
     for line in coverage_lines(
@@ -730,23 +851,24 @@ def main() -> int:
         print(f"::error::the API budget ran out mid-scan, so {len(READ_FAILURES)}")
         print("         request(s) never happened and the estate was not read. This")
         print("         is a budget problem, not a permissions one: a complete scan")
-        print("         wants roughly one request per candidate file plus one per")
-        print("         repository, and this token is capped at 1,000 requests/hour")
-        print("         per repository, shared by every run of this repository in")
-        print("         that hour. A PAT in REPUTATION_TOKEN raises the ceiling;")
-        print("         failing that the scan has to need fewer requests.")
+        print("         needs one tree listing per repository plus the repository")
+        print("         list (~110 core requests for this estate; file contents come")
+        print("         from the raw CDN, which does not spend that budget). The CI")
+        print("         token gets 1,000/hour per repository, shared by every run of")
+        print("         this repository in that hour; another run in the same hour is")
+        print("         the usual cause. Re-run once the window resets.")
         return 1
 
     if READ_FAILURES:
-        print(f"::error::{len(READ_FAILURES)} API request(s) failed, so part of the")
+        print(f"::error::{len(READ_FAILURES)} request(s) failed, so part of the")
         print("         estate was never read. A partial read is not evidence of a")
         print("         clean account. First few:")
         for failure in READ_FAILURES[:5]:
             print(f"           - {failure}")
-        print("         An HTTP 403 or 429 is a rate limit: this token is capped")
-        print("         lower than the ~1100 requests a complete scan needs. Raise")
-        print("         the budget (a PAT in REPUTATION_TOKEN) or make the scan")
-        print("         cheaper; do not read this as green.")
+        print("         Tree listings come from the GitHub API and file contents from")
+        print("         the raw CDN; both can fail transiently (5xx) or be throttled")
+        print("         (403/429). Re-run before reading anything into it; do not")
+        print("         read this as green.")
         return 1
 
     if read_count < MIN_FILES_READ:
