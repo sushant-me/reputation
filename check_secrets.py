@@ -578,6 +578,20 @@ ALLOWLIST: list[tuple[str, str, str]] = [
         "key. It matched itself on the first run the corrected endpoint allowed; "
         "a check that fires on its own source is a check people learn to ignore.",
     ),
+    (
+        "writeups",
+        "2026-12-28-five-red-checks-and-what-each-of-them-meant.md",
+        "The post quotes AWS's published documentation example placeholder "
+        "AKIAIOSFODNN7EXAMPLE while explaining why a secret scan flagged it as a "
+        "false positive. It is not a credential this account holds.",
+    ),
+    (
+        "Portfolio",
+        "content/writing/five-red-checks-and-what-each-of-them-meant.md",
+        "The site's copy of the same post; quotes AWS's published documentation "
+        "example placeholder AKIAIOSFODNN7EXAMPLE while explaining why a secret "
+        "scan flagged it. Not a credential this account holds.",
+    ),
 ]
 
 
