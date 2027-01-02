@@ -579,6 +579,22 @@ REQUIRED: list[tuple[str, str, str]] = [
      "the deployed general CV states the ADK merge"),
     ("portfolio/public/cv/Sushant_Poudel_CV_AISecurity.pdf", "adk-go #1606 merged on 2 January 2027",
      "the deployed AI-security CV states the ADK merge"),
+    ("profile-readme/README.md", "A defect/control pair in an external benchmark corpus",
+     "the profile states the Open Evidence Lab credit"),
+    ("profile-readme/README.md", "Open Evidence Lab source-coverage corpus",
+     "the profile links the Open Evidence Lab corpus"),
+    ("hire/index.html", "A defect/control pair merged into Probity AI's Open Evidence Lab",
+     "the hire page states the Open Evidence Lab credit"),
+    ("portfolio/src/app/HomeClient.tsx", "A defect/control pair in an external benchmark corpus",
+     "the portfolio states the Open Evidence Lab credit"),
+    ("cv/Sushant_Poudel_CV.md", "Probity AI's Open Evidence Lab source-coverage corpus",
+     "the CV states the Open Evidence Lab credit"),
+    ("cv/Sushant_Poudel_CV_AISecurity.html", "Probity AI Open Evidence Lab",
+     "the AI-security CV states the Open Evidence Lab credit"),
+    ("portfolio/public/cv/Sushant_Poudel_CV.pdf", "Open Evidence Lab",
+     "the deployed general CV states the Open Evidence Lab credit"),
+    ("portfolio/public/cv/Sushant_Poudel_CV_AISecurity.pdf", "Open Evidence Lab",
+     "the deployed AI-security CV states the Open Evidence Lab credit"),
 ]
 
 
