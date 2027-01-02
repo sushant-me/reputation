@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the public surfaces for claims that are stale, wrong, or quietly removed.
 
-`verify_evidence.py` checks the 19 top-level claims against their sources. It did
+`verify_evidence.py` checks the claims in `evidence.json` against their sources. It did
 not notice three separate errors, because all three were *details inside* a claim
 that had been true when it was written:
 
@@ -1082,6 +1082,9 @@ def evidence_counts() -> dict[str, int]:
 # pattern would compare those against the total and report a failure that is not one.
 COUNT_RULES = [
     (re.compile(r"\b(\d+)\s+claims\b"), "claims", "claim count"),
+    # "top-level" between the number and "claims" slipped past the rule above, so two
+    # internal documents still said 18 and 19 after the ledger had grown past both.
+    (re.compile(r"\b(\d+)\s+top-level claims\b"), "claims", "claim count"),
     (re.compile(r"\b(\d+)\s+(?:checked|verified)\s+live\b"), "checked_live",
      "live-checked count"),
     (re.compile(r"\b(\d+)\s+documented on request\b"), "on_request",

@@ -96,7 +96,7 @@ shipped as a check that could never fire.
 
 ## The second checker, and why one was not enough
 
-`verify_evidence.py` checks the 18 top-level claims. It did **not** catch three
+`verify_evidence.py` checks the claims in `evidence.json`. It did **not** catch three
 errors that were later found by hand, one round at a time, all on already-published
 pages:
 
