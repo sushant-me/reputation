@@ -350,6 +350,33 @@ FORBIDDEN = {
     "a 23-case labelled corpus (5 of which score my scanner": (
         "the corpus has 24 cases: 14 tool-list, 6 code, 4 declaration-drift; agentbound scores 6."
     ),
+    # 3 January 2027: oras-go #2011 merged on 30 December, taking the ORAS merged
+    # count to seventeen, while #2905 (an oras check oci-layout validation fix) became
+    # the fifth open ORAS PR. The old count and the old open-list wording must not return.
+    "sixteen ORAS": (
+        "seventeen ORAS PRs are merged now that oras-go #2011 merged; the count and its lists "
+        "must include #2011 and the open list must include #2905."
+    ),
+    "Sixteen ORAS": (
+        "seventeen ORAS PRs are merged now that oras-go #2011 merged; the count and its lists "
+        "must include #2011 and the open list must include #2905."
+    ),
+    "and sixteen PRs merged": (
+        "seventeen PRs are merged after oras-go #2011."
+    ),
+    "a symlink-alias duplicate-name fix in oras-go (#2011)": (
+        "#2011 merged on 30 December; the open ORAS PRs are #2806, #2905, #492, #352 and #354."
+    ),
+    "a symlink-alias duplicate fix in oras-go (#2011)": (
+        "#2011 merged on 30 December; the open ORAS PRs are #2806, #2905, #492, #352 and #354."
+    ),
+    "Open: symlink aliases can bypass duplicate-file protection after failed extraction": (
+        "#2011 merged on 30 December; it is not an open PR."
+    ),
+    "Ranked 7th all-time on HackingHub's global leaderboard": (
+        "the live all-time rank is 10; the 7th figure had already been corrected in the honour "
+        "card but a second copy in the portfolio summary was missed."
+    ),
 }
 
 # The corrected wording, asserted on the surfaces that make the claim. A page that
@@ -492,6 +519,15 @@ REQUIRED: list[tuple[str, str, str]] = [
      "the open cosign PR is stated on the hire page"),
     ("portfolio/src/app/hire/page.tsx", "sigstore/cosign",
      "the portfolio hire page tracks the open cosign PR"),
+    ("portfolio/src/app/HomeClient.tsx", "Ranked 10th all-time on HackingHub's global leaderboard",
+     "the portfolio summary states the live all-time rank"),
+    ("portfolio/src/app/HomeClient.tsx", "seventeen ORAS PRs are merged",
+     "the portfolio summary states the current ORAS merge count"),
+    ("cv/Sushant_Poudel_CV.md", "seventeen merged ORAS PRs",
+     "the CV states the current ORAS merge count"),
+    ("hire/index.html", "Seventeen ORAS PRs merged",
+     "the hire page states the current ORAS merge count"),
+    ("profile-readme/README.md", "#2905", "the profile lists the open oras check PR"),
 ]
 
 
