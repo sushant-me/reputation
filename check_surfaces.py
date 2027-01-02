@@ -84,6 +84,11 @@ SURFACES = [
     # is not synced is a public page that still says the old thing.
     "portfolio/src/app/HomeClient.tsx",
     "portfolio/src/app/hire/page.tsx",
+    # The public site serves copies of the private cv repo's PDFs. On 3 Jan 2027 these
+    # copies were still the 30 Dec build and said adk-go #1606 and ORAS #2806 were open
+    # after the cv repo had been rebuilt; checking the copies is the claim-level guard
+    # available in CI, where the private cv repo is not checked out.
+    "portfolio/public/cv/*.pdf",
     "portfolio/content/writing/*.md",
     # The per-paper disclosure notes. These are the site's own corrections -- the place
     # it explains that an abstract carries the wrong denominator, that a label means
@@ -407,6 +412,12 @@ FORBIDDEN = {
     "cover exit codes with SIGTERM (#2806), a symlink-alias duplicate-name fix": (
         "#2806 and the symlink-alias fix #2011 are merged; only #2905, #492, #352 and #354 remain open."
     ),
+    "adk-go #1606 is open": (
+        "#1606 merged on 2 January 2027; the deployed CV copies must be synced from the cv repo."
+    ),
+    "exit codes with SIGTERM and review fixes pushed (#2806)": (
+        "#2806 merged on 2 January 2027; the stale 30 December CV copy must not be served."
+    ),
 }
 
 # The corrected wording, asserted on the surfaces that make the claim. A page that
@@ -564,6 +575,10 @@ REQUIRED: list[tuple[str, str, str]] = [
      "the profile's merged list includes ORAS #2806"),
     ("profile-readme/README.md", "the symlink-alias duplicate-name fix ([#2011](https://github.com/oras-project/oras-go/pull/2011))",
      "the profile's merged list includes oras-go #2011"),
+    ("portfolio/public/cv/Sushant_Poudel_CV.pdf", "adk-go #1606 merged on 2 January 2027",
+     "the deployed general CV states the ADK merge"),
+    ("portfolio/public/cv/Sushant_Poudel_CV_AISecurity.pdf", "adk-go #1606 merged on 2 January 2027",
+     "the deployed AI-security CV states the ADK merge"),
 ]
 
 
@@ -1307,6 +1322,33 @@ NOT_IN_CI = {
           "so it needs a PAT secret before it can join the CI run",
 }
 
+def deployed_cv_matches_local() -> tuple[list[str], int]:
+    """Compare the site's deployed CV PDFs with the private cv repo when both exist.
+
+    CI cannot read the private cv repo (see NOT_IN_CI), so the copy lives here for the
+    workstation, and the public PDFs are in SURFACES for the claim-level checks CI can run.
+    """
+    src_dir = WORKSPACE / "cv"
+    dst_dir = WORKSPACE / "portfolio" / "public" / "cv"
+    if not src_dir.is_dir() or not dst_dir.is_dir():
+        return [], 0
+    problems = []
+    checked = 0
+    for src in sorted(src_dir.glob("*.pdf")):
+        dst = dst_dir / src.name
+        if not dst.exists():
+            problems.append(
+                f"portfolio/public/cv/{src.name} is missing while cv/{src.name} exists; "
+                "copy the rebuilt CV to the site")
+            continue
+        checked += 1
+        if src.read_bytes() != dst.read_bytes():
+            problems.append(
+                f"portfolio/public/cv/{src.name} differs from cv/{src.name}; "
+                "the deployed CV copy is stale")
+    return problems, checked
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", action="store_true")
@@ -1445,6 +1487,12 @@ def main(argv: list[str] | None = None) -> int:
     problems.extend(pf_problems)
     counts_checked += pf_checked
 
+    # 7b. The deployed CV PDFs must be exact copies of the rebuilt private CVs when both
+    #     repositories are present locally. CI skips the private repo; there the public
+    #     PDFs are scanned through SURFACES instead.
+    cv_sync_problems, cv_sync_checked = deployed_cv_matches_local()
+    problems.extend(cv_sync_problems)
+
     # 5. Live: a release label must be the release it names - on the surfaces where
     #    linking a version means "this is the current one".
     version_links = 0
@@ -1475,6 +1523,7 @@ def main(argv: list[str] | None = None) -> int:
         "required_rules": len(REQUIRED),
         "version_links_checked": version_links,
         "install_pins_checked": pins_checked,
+        "deployed_cv_files_checked": cv_sync_checked,
         "live_pages_checked": live_checked,
         "counts_checked": counts_checked,
         "problems": problems,
@@ -1490,6 +1539,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"required strings:        {len(REQUIRED)} assertions")
         print(f"release links checked:   {version_links}")
         print(f"install pins checked:    {pins_checked}")
+        if cv_sync_checked:
+            print(f"deployed CV files synced: {cv_sync_checked} checked")
         print(f"live pages checked:      {live_checked} assertions on {len(LIVE_SITES)} pages")
         print(f"prose counts checked:    {counts_checked} "
               f"(truth: {truth['claims']} claims, {truth['checked_live']} live, "
