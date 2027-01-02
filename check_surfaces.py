@@ -78,6 +78,13 @@ SURFACES = [
     "reputation/*.pdf",
     "job-kit/*.pdf",
     "portfolio/src/app/page.tsx",
+    # The homepage claim cards and the hire page were outside the checker until 3 Jan 2027,
+    # which is how "Rank 7 all-time" and an "open PR in HashiCorp HCL" survived after both
+    # were corrected elsewhere. The mirror is scanned for the same reason: a writeup fix that
+    # is not synced is a public page that still says the old thing.
+    "portfolio/src/app/HomeClient.tsx",
+    "portfolio/src/app/hire/page.tsx",
+    "portfolio/content/writing/*.md",
     # The per-paper disclosure notes. These are the site's own corrections -- the place
     # it explains that an abstract carries the wrong denominator, that a label means
     # something narrower than it looks, or that a paper is accepted rather than
@@ -295,6 +302,54 @@ FORBIDDEN = {
     "one of which is in IEEE Xplore": (
         "same conflation of the track's venue with this paper's status."
     ),
+    # HashiCorp closed HCL PR #888 unmerged on 30 December 2026 under its issue-first
+    # policy; the fix was proposed on issues #882 and #883 instead. A PR that was closed
+    # must not be described as open, and a fix that was not merged must not be called fixed.
+    "one open PR: return errors instead of panicking on malformed HCL v1 input": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "One open PR in HashiCorp HCL": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "An open PR in HashiCorp HCL": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "One open PR in [hashicorp/hcl]": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "hcl #888 (open)": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "PR #888 fixes both": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "pull request #888 fixes both": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "fixed in PR #888": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "It is open and unmerged": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "open pull request in hashicorp/hcl (#888)": (
+        "PR #888 was closed unmerged; the fix is proposed on issues #882 and #883."
+    ),
+    "Vault, HCL and ORAS PRs under review": (
+        "PR #888 was closed unmerged; Vault and cosign PRs are the open ones."
+    ),
+    # Found 3 Jan 2027 while checking the HCL claim: the portfolio still said rank 7
+    # after the profile, CV and hire page had been corrected to the live all-time rank 10.
+    "Rank 7 all-time on HackingHub's global leaderboard": (
+        "the live all-time board has the account at rank 10 (checked 28 Dec 2026); the rank 7 "
+        "figure was corrected on the other surfaces and had been missed here."
+    ),
+    # Found the same day: the hire page described the corpus as 23 cases with five scored
+    # by the scanner. It has 24 cases (14 tool-list, 6 code, 4 declaration-drift), and the
+    # agentbound cases are the six that moved precision 0.750 to 1.000.
+    "a 23-case labelled corpus (5 of which score my scanner": (
+        "the corpus has 24 cases: 14 tool-list, 6 code, 4 declaration-drift; agentbound scores 6."
+    ),
 }
 
 # The corrected wording, asserted on the surfaces that make the claim. A page that
@@ -373,7 +428,7 @@ REQUIRED: list[tuple[str, str, str]] = [
     # written to catch a stale corpus count was enforcing the wrong one, and it failed when the
     # page was fixed -- with the message "a fix by deletion is not a fix", which cannot tell a
     # correction from a deletion. Now it requires the corrected phrasing.
-    ("hire/index.html", "5 of which score my scanner", "the corpus attribution"),
+    ("hire/index.html", "6 code cases scored by agentbound", "the corpus attribution"),
     ("reputation/OPEN-LOOPS.md", "24 labelled cases", "the corpus count"),
     ("job-kit/PROPOSAL.md", "24 labelled cases", "the corpus count"),
     ("job-kit/PROPOSAL.md", "Grow the 24 self-authored cases", "the corpus count"),
@@ -421,6 +476,22 @@ REQUIRED: list[tuple[str, str, str]] = [
     ("portfolio/src/app/press/page.tsx", "holds ", 
      "the ledger's actual coverage is stated rather than implied"),
 
+    # 3 Jan 2027: fixes for claims found false in the HCL correction pass. A deletion
+    # instead of a correction must fail, the same way the rest of this list works.
+    ("profile-readme/README.md", "PR #888 was closed unmerged",
+     "the HCL proposal is described with its real status"),
+    ("cv/Sushant_Poudel_CV.md", "proposed on issues #882 and #883",
+     "the HCL work is described as a proposal, not an open fix"),
+    ("writeups/2026-12-30-the-backslash-that-crashed-hcl-v1-parser.md", "Correction, 3 January 2027",
+     "the HCL post keeps its dated correction"),
+    ("portfolio/src/app/HomeClient.tsx", "Rank 10 all-time on HackingHub's global leaderboard",
+     "the portfolio states the live all-time rank"),
+    ("hire/index.html", "24-case labelled corpus",
+     "the hire page states the current corpus count"),
+    ("hire/index.html", "cosign #5370 (open)",
+     "the open cosign PR is stated on the hire page"),
+    ("portfolio/src/app/hire/page.tsx", "sigstore/cosign",
+     "the portfolio hire page tracks the open cosign PR"),
 ]
 
 
