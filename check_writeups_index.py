@@ -17,7 +17,7 @@ are absent.
 
 What it asserts
 ---------------
-1. Every `2026-*.md` post in the directory appears in the index. (catches a post
+1. Every dated post in the directory appears in the index. (catches a post
    published without a row)
 2. Every post the index links to exists. (catches a renamed or removed post)
 3. Rows are in non-increasing date order, newest first. (catches a row appended
@@ -40,7 +40,8 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 
 INDEX_NAME = "README.md"
-POST_GLOB = "2026-*.md"
+POST_GLOB = "*.md"
+POST_NAME_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-.*\.md$")
 
 # A markdown link whose target is a dated post, e.g. [title](2026-09-24-x.md).
 LINK_RE = re.compile(r"\((20\d\d-\d\d-\d\d-[^)\s]+\.md)\)")
@@ -158,7 +159,7 @@ def main() -> int:
               "sushant-me/writeups beside this repository.")
         return 1
 
-    posts = {p.name for p in writeups.glob(POST_GLOB)}
+    posts = {p.name for p in writeups.glob(POST_GLOB) if POST_NAME_RE.match(p.name)}
     if len(posts) < MIN_POSTS:
         print(f"FAIL  found {len(posts)} post(s), expected at least {MIN_POSTS}. A run "
               "that found nothing to check has not checked anything.")
