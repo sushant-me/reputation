@@ -404,6 +404,9 @@ FORBIDDEN = {
     "five open PRs under review": (
         "four ORAS PRs remain open after #2806 merged."
     ),
+    "cover exit codes with SIGTERM (#2806), a symlink-alias duplicate-name fix": (
+        "#2806 and the symlink-alias fix #2011 are merged; only #2905, #492, #352 and #354 remain open."
+    ),
 }
 
 # The corrected wording, asserted on the surfaces that make the claim. A page that
@@ -555,6 +558,10 @@ REQUIRED: list[tuple[str, str, str]] = [
     ("hire/index.html", "Eighteen ORAS PRs merged",
      "the hire page states the current ORAS merge count"),
     ("profile-readme/README.md", "#2905", "the profile lists the open oras check PR"),
+    ("profile-readme/README.md", "distinct exit codes for usage errors and cancellation with SIGTERM handling ([#2806](https://github.com/oras-project/oras/pull/2806))",
+     "the profile's merged list includes ORAS #2806"),
+    ("profile-readme/README.md", "the symlink-alias duplicate-name fix ([#2011](https://github.com/oras-project/oras-go/pull/2011))",
+     "the profile's merged list includes oras-go #2011"),
 ]
 
 
