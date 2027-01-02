@@ -684,6 +684,30 @@
         "credited by name in the corpus README",
         "pinned to reputation@95717bd"
       ]
+    },
+    {
+      "id": "hcl-maintainer-reproduced",
+      "category": "open-source",
+      "claim": "The maintainer of hashicorp/hcl independently reproduced the proposed v1 parser fix and confirmed that the base panics while the branch returns errors",
+      "detail": "On 3 January 2027, hashicorp/hcl maintainer aibeshkov independently ran the inputs from issues #882 and #883 against the proposed branch (sushant-me/hcl, fix/v1-malformed-string-escape-panics at bbad9e1) and the base (1.0.x-vault at b7fbb5e). They reported that Decode, Unmarshal and json.Parse panic on the base for every input, that the branch returns an error for every one and none panics, and that a valid escape still decodes. PR #888 had been closed unmerged under the issue-first policy, and no new PR has been solicited. The quotation is checked against the maintainer's own comment, so editing or deleting it turns the claim red.",
+      "source": {
+        "kind": "github_issue_comment",
+        "repo": "hashicorp/hcl",
+        "number": 882,
+        "author": "aibeshkov",
+        "url": "https://github.com/hashicorp/hcl/issues/882#issuecomment-8315453639"
+      },
+      "verification": {
+        "method": "named_person_said",
+        "must_contain": [
+          "we ran the inputs from this issue (and from #883) on the branch (bbad9e1) and on 1.0.x-vault (b7fbb5e)",
+          "the base panics on all of them, the branch returns an error for every one and none panics"
+        ]
+      },
+      "metrics": [
+        "maintainer reproduced the branch on 3 Jan 2027",
+        "covers issues #882 and #883"
+      ]
     }
   ]
 }
