@@ -547,6 +547,8 @@ REQUIRED: list[tuple[str, str, str]] = [
      "the hire page states the current corpus count"),
     ("hire/index.html", "cosign #5370 (open)",
      "the open cosign PR is stated on the hire page"),
+    ("hire/index.html", "cosign #5371 (open)",
+     "the release-3.1 cosign PR is stated on the hire page"),
     ("portfolio/src/app/hire/page.tsx", "sigstore/cosign",
      "the portfolio hire page tracks the open cosign PR"),
     ("portfolio/src/app/HomeClient.tsx", "Ranked 10th all-time on HackingHub's global leaderboard",
