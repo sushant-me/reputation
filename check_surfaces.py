@@ -1233,6 +1233,20 @@ def hackinghub_figure_disagreements(files: list[pathlib.Path]) -> list[str]:
 
 
 
+def writeup_posts() -> list[pathlib.Path]:
+    """Return dated posts in writeups/, whatever the year.
+
+    This used to glob ``2026-*.md``. When the first 2027 post landed, the count
+    silently excluded it and the portfolio/feed comparison reported a mismatch
+    against a source count that was itself wrong. Date-prefix matching keeps the
+    year from being a hidden limit.
+    """
+    return sorted(
+        p for p in (WORKSPACE / "writeups").glob("*.md")
+        if re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-", p.name)
+    )
+
+
 def profile_writing_is_current(newest: int = 2) -> tuple[list[str], int]:
     """The profile README must link the newest posts in `writeups/`.
 
@@ -1247,7 +1261,7 @@ def profile_writing_is_current(newest: int = 2) -> tuple[list[str], int]:
     """
     problems: list[str] = []
     profile = WORKSPACE / "profile-readme" / "README.md"
-    posts = sorted((WORKSPACE / "writeups").glob("2026-*.md"))
+    posts = writeup_posts()
     if not profile.exists() or not posts:
         return problems, 0
     text = profile.read_text(encoding="utf-8")
@@ -1277,7 +1291,7 @@ def portfolio_matches_writeups() -> tuple[list[str], int]:
     """
     problems: list[str] = []
     checked = 0
-    src = sorted((WORKSPACE / "writeups").glob("2026-*.md"))
+    src = writeup_posts()
     if not src:
         return problems, 0
 
