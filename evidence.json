@@ -189,7 +189,7 @@
       "id": "adk-tool-shadowing",
       "category": "security-research",
       "claim": "Fixes and reports for MCP tool shadowing across Google's agent frameworks",
-      "detail": "Framework-reserved tool names (google_search, set_model_response, skill and loop tools) that a server-supplied MCP tool can occupy, bypassing the duplicate-name guard. Open pull request: adk-go #1606, which withholds all five framework dispatch names at the MCP toolset (adk_request_confirmation, adk_request_credential, adk_request_input, transfer_to_agent, set_model_response), checked against the name the model sees after ToolNamePrefix, matching adk-python; it was approved by kdroste-google on 2026-12-28 and waits on merge. The adk-python half (#7145) is merged: the bot closed the pull request with “Your changes have been successfully imported and merged via Copybara in commit cc5d516”, which is why the API shows it as closed-unmerged, and `github_prs_open_or_merged` recognises that shape by checking the named commit is actually on the default branch. The adk-java half was closed unmerged by the maintainer — kvmilos closed #1515 so the in-model built-in collision behaviour stays as-is, for consistency with the other ADKs and backward compatibility — so it is deliberately not asserted here. What remains live on the Java side is the still-open issue adk-java #1513, which reports that a server-supplied tool named like one of ADK's framework tools (set_model_response, transfer_to_agent, adk_request_confirmation, adk_request_credential, adk_request_input) makes the run fail with “Duplicate tool name”. It is named here rather than raised to its own machine-checked claim because every claim added to `evidence.json` moves the live and total counts that seven published surfaces quote, one of which is the deployed site; the issue is tracked in OPEN-LOOPS.md instead.",
+      "detail": "Framework-reserved tool names (google_search, set_model_response, skill and loop tools) that a server-supplied MCP tool can occupy, bypassing the duplicate-name guard. Merged: adk-go #1606, which withholds all five framework dispatch names at the MCP toolset (adk_request_confirmation, adk_request_credential, adk_request_input, transfer_to_agent, set_model_response), checked against the name the model sees after ToolNamePrefix, matching adk-python; it was approved by kdroste-google on 2026-12-28 and merged on 2027-01-02 (merge commit 2cee0d3c9ba61ec4aa97150296fe546ac0a0adbb). The adk-python half (#7145) is merged: the bot closed the pull request with “Your changes have been successfully imported and merged via Copybara in commit cc5d516”, which is why the API shows it as closed-unmerged, and `github_prs_open_or_merged` recognises that shape by checking the named commit is actually on the default branch. The adk-java half was closed unmerged by the maintainer — kvmilos closed #1515 so the in-model built-in collision behaviour stays as-is, for consistency with the other ADKs and backward compatibility — so it is deliberately not asserted here. What remains live on the Java side is the still-open issue adk-java #1513, which reports that a server-supplied tool named like one of ADK's framework tools (set_model_response, transfer_to_agent, adk_request_confirmation, adk_request_credential, adk_request_input) makes the run fail with “Duplicate tool name”. It is named here rather than raised to its own machine-checked claim because every claim added to `evidence.json` moves the live and total counts that seven published surfaces quote, one of which is the deployed site; the issue is tracked in OPEN-LOOPS.md instead.",
       "source": {
         "kind": "github_prs",
         "repo": "google/adk-go",
@@ -617,14 +617,15 @@
     {
       "id": "oras-merged-prs",
       "category": "open-source",
-      "claim": "Seventeen ORAS pull requests merged upstream across the CLI and oras-go, including five v2 backports",
-      "detail": "Four in oras-project/oras: #2796 restores the terminal cursor when the progress manager closes, #2807 unexports pullOptions fields, #2804 names the JSON metadata model types and adds golden output tests, and #2818 writes status output to stderr. Thirteen in oras-project/oras-go: #2001–#2007 fix case-insensitive registries.conf drop-in prefixes, config tier order, Docker Hub Login host normalization, a Tags callback deadlock, FetchAt on zero-length blobs, Delete past a missing dangling blob, and mount-fallback error origins; #2011 canonicalises write paths so symlink aliases cannot bypass duplicate-file protection; five v2 backports also merged — #2010 (mount fallback), #2017 (Tags callback deadlock), #2018 (root tagging when PreCopy skips it), #2019 (Delete/AutoGC), and #2020 (GC referrer reachability). Each library fix and backport carries a regression test that fails on unpatched code.",
+      "claim": "Eighteen ORAS pull requests merged upstream across the CLI and oras-go, including five v2 backports",
+      "detail": "Five in oras-project/oras: #2796 restores the terminal cursor when the progress manager closes, #2807 unexports pullOptions fields, #2804 names the JSON metadata model types and adds golden output tests, #2818 writes status output to stderr, and #2806 adds distinct exit codes for usage errors and cancellation with SIGTERM handling. Thirteen in oras-project/oras-go: #2001–#2007 fix case-insensitive registries.conf drop-in prefixes, config tier order, Docker Hub Login host normalization, a Tags callback deadlock, FetchAt on zero-length blobs, Delete past a missing dangling blob, and mount-fallback error origins; #2011 canonicalises write paths so symlink aliases cannot bypass duplicate-file protection; five v2 backports also merged — #2010 (mount fallback), #2017 (Tags callback deadlock), #2018 (root tagging when PreCopy skips it), #2019 (Delete/AutoGC), and #2020 (GC referrer reachability). Each library fix and backport carries a regression test that fails on unpatched code.",
       "source": {
         "kind": "github_prs",
         "repo": "oras-project/oras",
         "numbers": [
           2796,
           2804,
+          2806,
           2807,
           2818
         ]
@@ -652,7 +653,7 @@
       ],
       "verification": {
         "method": "github_prs_open_or_merged",
-        "expect": "all seventeen PRs readable and merged"
+        "expect": "all eighteen PRs readable and merged"
       }
     }
   ]

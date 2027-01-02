@@ -377,6 +377,33 @@ FORBIDDEN = {
         "the live all-time rank is 10; the 7th figure had already been corrected in the honour "
         "card but a second copy in the portfolio summary was missed."
     ),
+    # ORAS #2806 merged on 2 January 2027: the merged count is eighteen and the open
+    # list is #2905, #492, #352 and #354. Earlier snapshots in dated writeups are history,
+    # but a current claims surface must not fall back to the 17/5 wording.
+    "seventeen ORAS": (
+        "eighteen ORAS PRs are merged after #2806; four remain open (#2905, #492, #352, #354)."
+    ),
+    "Seventeen ORAS": (
+        "eighteen ORAS PRs are merged after #2806; four remain open (#2905, #492, #352, #354)."
+    ),
+    "seventeen merged ORAS": (
+        "eighteen ORAS PRs are merged after #2806."
+    ),
+    "seventeen PRs merged": (
+        "eighteen PRs are merged after #2806."
+    ),
+    "five PRs under review in the ORAS registry tooling": (
+        "four ORAS PRs remain open after #2806 merged."
+    ),
+    "Five ORAS PRs remain open": (
+        "four ORAS PRs remain open after #2806 merged."
+    ),
+    "Five PRs remain open in the ORAS toolchain": (
+        "four ORAS PRs remain open after #2806 merged."
+    ),
+    "five open PRs under review": (
+        "four ORAS PRs remain open after #2806 merged."
+    ),
 }
 
 # The corrected wording, asserted on the surfaces that make the claim. A page that
@@ -521,11 +548,11 @@ REQUIRED: list[tuple[str, str, str]] = [
      "the portfolio hire page tracks the open cosign PR"),
     ("portfolio/src/app/HomeClient.tsx", "Ranked 10th all-time on HackingHub's global leaderboard",
      "the portfolio summary states the live all-time rank"),
-    ("portfolio/src/app/HomeClient.tsx", "seventeen ORAS PRs are merged",
+    ("portfolio/src/app/HomeClient.tsx", "eighteen ORAS PRs are merged",
      "the portfolio summary states the current ORAS merge count"),
-    ("cv/Sushant_Poudel_CV.md", "seventeen merged ORAS PRs",
+    ("cv/Sushant_Poudel_CV.md", "eighteen merged ORAS PRs",
      "the CV states the current ORAS merge count"),
-    ("hire/index.html", "Seventeen ORAS PRs merged",
+    ("hire/index.html", "Eighteen ORAS PRs merged",
      "the hire page states the current ORAS merge count"),
     ("profile-readme/README.md", "#2905", "the profile lists the open oras check PR"),
 ]
