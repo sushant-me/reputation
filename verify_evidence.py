@@ -164,6 +164,52 @@ def check_github_pr_merged(claim: dict) -> tuple[str, str]:
     return PASS, f"merged {str(pr.get('merged_at'))[:10]} by {who}"
 
 
+def check_github_pr_merged_with_credit(claim: dict) -> tuple[str, str]:
+    """A merged PR whose own text and a named file both credit the contributor.
+
+    A merge alone does not establish that the contribution was credited, and a README
+    line alone does not establish that the change was merged. This checks the PR state,
+    the credit in the PR body, and the credit in the corpus file together. Editing the
+    body or the file, or reverting the contribution, turns the claim red.
+    """
+    source = claim["source"]
+    spec = claim["verification"]
+    repo, number = source["repo"], source["number"]
+    pr = _pr(repo, number)
+    if pr is None:
+        return FAIL, f"could not read {repo}#{number}"
+    if not pr.get("merged"):
+        return FAIL, f"{repo}#{number} state={pr.get('state')} merged={pr.get('merged')}"
+
+    # Prose wraps, so compare normalised whitespace rather than raw lines.
+    body = " ".join((pr.get("body") or "").split())
+    body_phrases = [" ".join(p.split()) for p in spec.get("pr_body_must_contain", [])]
+    missing = [p for p in body_phrases if p not in body]
+    if missing:
+        return FAIL, f"{repo}#{number} body does not contain {missing[0]!r}"
+
+    path = spec.get("credit_file")
+    file_phrases = [" ".join(p.split()) for p in spec.get("credit_file_must_contain", [])]
+    if path:
+        payload = gh_api(f"repos/{repo}/contents/{path}")
+        if not isinstance(payload, dict) or "content" not in payload:
+            return FAIL, f"could not read {path} on the default branch of {repo}"
+        try:
+            text = base64.b64decode(payload["content"]).decode("utf-8", "replace")
+        except (ValueError, TypeError):
+            return FAIL, f"could not decode {path}"
+        text = " ".join(text.split())
+        missing = [p for p in file_phrases if p not in text]
+        if missing:
+            return FAIL, f"{path} no longer contains {missing[0]!r}"
+
+    merged_at = str(pr.get("merged_at"))[:10]
+    detail = f"merged {merged_at}; PR body contains {len(body_phrases)} credit phrase(s)"
+    if path:
+        detail += f"; {path} contains {len(file_phrases)} credit phrase(s)"
+    return PASS, detail
+
+
 def check_github_pr_superseded_credit_in_authors(claim: dict) -> tuple[str, str]:
     """The go-github claim: four public facts, and one that changed while nobody was looking.
 
@@ -584,6 +630,7 @@ def check_named_person_said(claim: dict) -> tuple[str, str]:
 CHECKS = {
     "hackinghub_rank": check_hackinghub_rank,
     "github_pr_merged": check_github_pr_merged,
+    "github_pr_merged_with_credit": check_github_pr_merged_with_credit,
     "github_pr_superseded_credit_in_authors": check_github_pr_superseded_credit_in_authors,
     "github_pr_open_or_merged": check_github_pr_open_or_merged,
     "github_prs_open_or_merged": check_github_prs_open_or_merged,
@@ -641,12 +688,66 @@ def test_quarter_boundary() -> list[str]:
     return problems
 
 
+def test_merged_pr_credit() -> list[str]:
+    """The credit check must fail when either half of the claim stops holding.
+
+    Proven against stubs so the test does not depend on a repository staying unchanged:
+    a merge without the PR-body credit, a body credit without the README, and a merge
+    that is no longer merged all fail. A checker that only asserted the happy path would
+    be indistinguishable from one that always passes.
+    """
+    global _pr, gh_api
+    original_pr, original_gh = _pr, gh_api
+    problems: list[str] = []
+    claim = {
+        "source": {"repo": "example/repo", "number": 1},
+        "verification": {
+            "method": "github_pr_merged_with_credit",
+            "pr_body_must_contain": ["@sushant-me"],
+            "credit_file": "README.md",
+            "credit_file_must_contain": ["contributed by sushant-me"],
+        },
+    }
+    merged = {
+        "merged": True,
+        "state": "closed",
+        "merged_at": "2026-10-25T17:15:35Z",
+        "body": "This adds the pair @sushant-me brought to the project",
+    }
+    readme = "The last two cases are a defect and control pair contributed by sushant-me."
+    cases = [
+        ("merged and credited", merged, readme, False),
+        ("not merged", {**merged, "merged": False}, readme, True),
+        ("body credit removed", {**merged, "body": "brought by someone else"}, readme, True),
+        ("README credit removed", merged,
+         "The last two cases are a control pair from someone else.", True),
+    ]
+    try:
+        for label, pr, content, want_fail in cases:
+            _pr = lambda repo, number, value=pr: value  # noqa: E731
+            gh_api = lambda path, value=content: {  # noqa: E731
+                "content": base64.b64encode(value.encode()).decode()}
+            status, _ = check_github_pr_merged_with_credit(claim)
+            if (status == FAIL) != want_fail:
+                problems.append(f"{label}: result was {status}")
+    finally:
+        _pr, gh_api = original_pr, original_gh
+    return problems
+
+
 def main() -> int:
     # Regression guard for the quarter-boundary false alarm (see test_quarter_boundary).
     _qb = test_quarter_boundary()
     if _qb:
         print("QUARTER-BOUNDARY SELF-TEST FAILED:", file=sys.stderr)
         for _p in _qb:
+            print(f"  {_p}", file=sys.stderr)
+        return 2
+
+    _mc = test_merged_pr_credit()
+    if _mc:
+        print("MERGED-PR CREDIT SELF-TEST FAILED:", file=sys.stderr)
+        for _p in _mc:
             print(f"  {_p}", file=sys.stderr)
         return 2
 

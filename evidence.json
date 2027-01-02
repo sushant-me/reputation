@@ -655,6 +655,35 @@
         "method": "github_prs_open_or_merged",
         "expect": "all eighteen PRs readable and merged"
       }
+    },
+    {
+      "id": "open-evidence-lab-case",
+      "category": "recognition",
+      "claim": "A scanner-truncation defect and control pair contributed to Probity AI's Open Evidence Lab, merged into its source-coverage corpus and credited by name",
+      "detail": "probityai/agent-evidence-vectors#256 (\"feat(source-coverage): add scanner truncation pair\") merged 2026-10-25. Two members of the vectors-source-coverage corpus are the pair: scanner-truncation-reported-clean states its own truncation (\"truncated: 5 repo(s) not opened\") and still ends with a clean claim, and scanner-complete-scan is the control with every repository read. The PR body says the pair was brought to the project as @sushant-me, and the corpus README credits the last two cases to sushant-me from sushant-me/reputation, pinned at 95717bd (case2_truncation_exit_code.py).",
+      "source": {
+        "kind": "github_pr",
+        "url": "https://github.com/probityai/agent-evidence-vectors/pull/256",
+        "repo": "probityai/agent-evidence-vectors",
+        "number": 256
+      },
+      "verification": {
+        "method": "github_pr_merged_with_credit",
+        "pr_body_must_contain": [
+          "@sushant-me"
+        ],
+        "credit_file": "corpora/vectors-source-coverage/README.md",
+        "credit_file_must_contain": [
+          "contributed by sushant-me",
+          "pinned at `95717bd`",
+          "case2_truncation_exit_code.py"
+        ]
+      },
+      "metrics": [
+        "merged 2026-10-25",
+        "credited by name in the corpus README",
+        "pinned to reputation@95717bd"
+      ]
     }
   ]
 }
